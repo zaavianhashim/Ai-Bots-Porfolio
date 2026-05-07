@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Chatbot Demo — E-commerce & Health Clinic</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --shop: #1D4ED8; --shop-light: #EFF6FF; --shop-hover: #1E40AF;
+    --health: #047857; --health-light: #ECFDF5; --health-hover: #065F46;
+    --bg: #F1F5F9; --surface: #FFFFFF;
+    --border: #E2E8F0; --border-mid: #CBD5E1;
+    --text: #0F172A; --text-2: #475569; --text-3: #94A3B8;
+    --radius: 18px;
+    --shadow: 0 2px 16px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.04);
+    --shadow-lg: 0 8px 48px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.04);
+  }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg); min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 32px 16px 48px;
+  }
+  .header { text-align: center; margin-bottom: 28px; animation: up 0.5s ease both; }
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: #F0FDF4; color: #166534;
+    border: 1px solid #BBF7D0;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    padding: 5px 13px; border-radius: 20px; margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; animation: blink 1.6s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+  .header h1 { font-size: 28px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+  .header h1 span { color: var(--shop); }
+  .header p { font-size: 14px; color: var(--text-2); margin-top: 6px; }
+
+  .switcher {
+    display: flex; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 5px; gap: 5px;
+    width: 100%; max-width: 500px; margin-bottom: 20px;
+    box-shadow: var(--shadow); animation: up 0.5s 0.08s ease both;
+  }
+  .tab {
+    flex: 1; padding: 11px 14px; border-radius: 13px; border: none;
+    background: transparent; color: var(--text-2);
+    font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: all 0.2s ease;
+  }
+  .tab svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .tab.on-shop { background: var(--shop); color: #fff; box-shadow: 0 2px 10px rgba(29,78,216,0.3); }
+  .tab.on-health { background: var(--health); color: #fff; box-shadow: 0 2px 10px rgba(4,120,87,0.3); }
+
+  .card {
+    width: 100%; max-width: 500px; background: var(--surface);
+    border-radius: var(--radius); border: 1px solid var(--border);
+    box-shadow: var(--shadow-lg); overflow: hidden;
+    display: flex; flex-direction: column;
+    animation: up 0.5s 0.16s ease both;
+  }
+  .chat-top {
+    padding: 15px 18px; display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .bot-icon {
+    width: 44px; height: 44px; border-radius: 13px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0; transition: background 0.3s;
+  }
+  .bot-icon.shop { background: var(--shop-light); }
+  .bot-icon.health { background: var(--health-light); }
+  .bot-meta { flex: 1; }
+  .bot-meta .name { font-size: 15px; font-weight: 700; color: var(--text); }
+  .bot-meta .sub {
+    font-size: 12px; color: var(--text-3);
+    display: flex; align-items: center; gap: 5px; margin-top: 2px;
+  }
+  .online-dot { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; animation: blink 2s infinite; }
+  .claude-badge {
+    margin-left: auto; font-size: 10px; font-weight: 600; letter-spacing: 0.05em;
+    padding: 4px 9px; border-radius: 6px;
+    background: #F8FAFC; border: 1px solid var(--border);
+    color: var(--text-3); font-family: 'DM Mono', monospace;
+  }
+  .msgs {
+    height: 360px; overflow-y: auto;
+    padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    background: #F8FAFC; scroll-behavior: smooth;
+  }
+  .msgs::-webkit-scrollbar { width: 3px; }
+  .msgs::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 3px; }
+  .row { display: flex; align-items: flex-end; gap: 8px; max-width: 90%; }
+  .row.bot { align-self: flex-start; }
+  .row.user { align-self: flex-end; flex-direction: row-reverse; }
+  .row-icon {
+    width: 30px; height: 30px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+  }
+  .row-icon.shop { background: var(--shop-light); }
+  .row-icon.health { background: var(--health-light); }
+  .bubble {
+    padding: 10px 14px; border-radius: 15px;
+    font-size: 14px; line-height: 1.65; color: var(--text);
+    word-break: break-word;
+  }
+  .bot .bubble {
+    background: var(--surface); border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+  }
+  .user .bubble { color: #fff; border-bottom-right-radius: 4px; }
+  .user.shop .bubble { background: var(--shop); }
+  .user.health .bubble { background: var(--health); }
+  .dots { display: flex; gap: 5px; align-items: center; padding: 3px 2px; }
+  .dots span {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--text-3); animation: bob 1.2s infinite;
+  }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bob { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+  .qr-wrap {
+    padding: 10px 14px 8px; display: flex; flex-wrap: wrap; gap: 7px;
+    border-top: 1px solid var(--border); background: var(--surface);
+  }
+  .qr {
+    padding: 6px 13px; border-radius: 20px; border: 1px solid var(--border-mid);
+    background: transparent; color: var(--text-2);
+    font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit;
+    transition: all 0.15s;
+  }
+  .qr:hover { background: var(--bg); color: var(--text); border-color: #94A3B8; }
+  .input-bar {
+    display: flex; gap: 9px; align-items: flex-end;
+    padding: 12px 14px; border-top: 1px solid var(--border); background: var(--surface);
+  }
+  textarea.inp {
+    flex: 1; border: 1px solid var(--border-mid); border-radius: 12px;
+    padding: 10px 14px; font-size: 14px; font-family: inherit;
+    background: var(--bg); color: var(--text);
+    outline: none; resize: none; line-height: 1.5; transition: border-color 0.15s;
+  }
+  textarea.inp::placeholder { color: var(--text-3); }
+  textarea.inp:focus { border-color: #94A3B8; }
+  .send {
+    width: 40px; height: 40px; border-radius: 12px; border: none;
+    cursor: pointer; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.15s;
+  }
+  .send:active { transform: scale(0.9); }
+  .send svg { width: 17px; height: 17px; }
+  .send.shop { background: var(--shop); }
+  .send.health { background: var(--health); }
+  .send:hover.shop { background: var(--shop-hover); }
+  .send:hover.health { background: var(--health-hover); }
+  .foot {
+    font-size: 11px; color: var(--text-3);
+    text-align: center; padding: 8px 14px;
+    border-top: 1px solid var(--border); letter-spacing: 0.02em;
+  }
+  .note {
+    margin-top: 16px; font-size: 12px; color: var(--text-3);
+    text-align: center; max-width: 500px; line-height: 1.7;
+    animation: up 0.5s 0.24s ease both;
+  }
+  .note a { color: var(--shop); text-decoration: none; }
+  .note a:hover { text-decoration: underline; }
+  @keyframes up { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  @media(max-width:520px){ .header h1{font-size:22px} .msgs{height:300px} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="live-pill"><div class="live-dot"></div> Live Demo</div>
+  <h1>AI Chatbot <span>Agent</span> Demo</h1>
+  <p>For E-commerce Stores &amp; Health Clinics &nbsp;·&nbsp; Understands English &amp; Urdu</p>
+</div>
+
+<div class="switcher">
+  <button class="tab on-shop" id="tabShop" onclick="switchMode('shop')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+    E-commerce Store
+  </button>
+  <button class="tab" id="tabHealth" onclick="switchMode('health')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    Health Clinic
+  </button>
+</div>
+
+<div class="card">
+  <div class="chat-top">
+    <div class="bot-icon shop" id="botIcon">🛍️</div>
+    <div class="bot-meta">
+      <div class="name" id="botName">ShopBot — Shopping Assistant</div>
+      <div class="sub"><div class="online-dot"></div> Online &nbsp;·&nbsp; Replies instantly</div>
+    </div>
+    <div class="Truellion Technologies">Truellion Technologies</div>
+  </div>
+
+  <div class="msgs" id="msgs"></div>
+
+  <div class="qr-wrap" id="qrWrap"></div>
+
+  <div class="input-bar">
+    <textarea class="inp" id="inp" rows="1" placeholder="Type your message… (English or Urdu)" onkeydown="onKey(event)"></textarea>
+    <button class="send shop" id="sendBtn" onclick="doSend()" title="Send">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+  <div class="foot">✦ Powered by Claude AI &nbsp;·&nbsp; Built by <strong>Truellion Technologies</strong></div>
+</div>
+
+<p class="note">
+  📌 This is a live demo powered by real AI.<br>
+  Want this chatbot for your business? <a href="hello@truellion.com">Get in touch →</a>
+</p>
+
+<script>
+let mode = 'shop', hist = [], busy = false;
+
+const C = {
+  shop: {
+    name: 'ShopBot — Shopping Assistant',
+    emoji: '🛍️',
+    greeting: "Hi there! 👋 I'm ShopBot, your AI shopping assistant.\n\nI can help you with:\n• Finding the right products\n• Tracking your orders\n• Returns & refunds\n• Deals and discount codes\n• Delivery estimates\n\nFeel free to ask in English or Urdu — I understand both! 😊",
+    system: `You are ShopBot, a friendly AI shopping assistant for a Pakistani e-commerce store. Help customers with product discovery, order tracking, returns, refunds, delivery info, and deals.
+
+Rules:
+- Detect the language the customer uses and ALWAYS reply in that same language. If they write Urdu or Roman Urdu, reply in Urdu/Roman Urdu. If English, reply in English.
+- Be concise, warm, and helpful. Use bullet points for product lists.
+- Use occasional relevant emojis.
+- If you don't know specific order details, offer to connect them with a human agent.`,
+    qr: ['Find a product', 'Track my order', 'Return policy', 'Best deals', 'Delivery time'],
+    color: 'shop'
+  },
+  health: {
+    name: 'HealthBot — Clinic Assistant',
+    emoji: '🏥',
+    greeting: "Hello! 👋 I'm HealthBot, your AI clinic assistant.\n\nI can help you with:\n• Booking appointments\n• Doctor & specialist info\n• Clinic timings & location\n• Lab tests & reports\n• Billing & insurance queries\n\nYou can write in English or Urdu — both work! 😊\n\n⚠️ Note: I'm not a doctor and cannot diagnose medical conditions.",
+    system: `You are HealthBot, a compassionate AI assistant for a Pakistani health clinic. Help patients with appointment booking, doctor information, clinic timings, lab tests, and billing.
+
+Rules:
+- Detect the language the patient uses and ALWAYS reply in that same language. If they write Urdu or Roman Urdu, reply in Urdu/Roman Urdu. If English, reply in English.
+- NEVER diagnose medical conditions or prescribe medication.
+- For emergencies, always say: call 1122 or go to the nearest ER immediately.
+- Be warm, clear, and reassuring. Keep responses concise and actionable.`,
+    qr: ['Book appointment', 'Find a doctor', 'Clinic hours', 'Lab test info', 'Emergency?'],
+    color: 'health'
+  }
+};
+
+function switchMode(m) {
+  mode = m; hist = [];
+  const c = C[m];
+  document.getElementById('botName').textContent = c.name;
+  const ic = document.getElementById('botIcon');
+  ic.textContent = c.emoji; ic.className = `bot-icon ${c.color}`;
+  document.getElementById('sendBtn').className = `send ${c.color}`;
+  document.getElementById('inp').placeholder = m === 'shop'
+    ? 'Ask about products, orders, returns…'
+    : 'Ask about appointments, doctors, tests…';
+  document.getElementById('tabShop').className = `tab${m==='shop'?' on-shop':''}`;
+  document.getElementById('tabHealth').className = `tab${m==='health'?' on-health':''}`;
+  document.getElementById('qrWrap').innerHTML = c.qr
+    .map(r => `<button class="qr" onclick="send('${r}')">${r}</button>`).join('');
+  document.getElementById('msgs').innerHTML = '';
+  addBot(c.greeting);
+}
+
+function addBot(txt) {
+  const c = C[mode], w = document.getElementById('msgs');
+  const d = document.createElement('div');
+  d.className = 'row bot';
+  d.innerHTML = `<div class="row-icon ${c.color}">${c.emoji}</div><div class="bubble">${txt.replace(/\n/g,'<br>')}</div>`;
+  w.appendChild(d); w.scrollTop = w.scrollHeight;
+}
+function addUser(txt) {
+  const c = C[mode], w = document.getElementById('msgs');
+  const d = document.createElement('div');
+  d.className = `row user ${c.color}`;
+  d.innerHTML = `<div class="bubble">${txt}</div>`;
+  w.appendChild(d); w.scrollTop = w.scrollHeight;
+}
+function showTyping() {
+  const c = C[mode], w = document.getElementById('msgs');
+  const d = document.createElement('div');
+  d.id = 'typing'; d.className = 'row bot';
+  d.innerHTML = `<div class="row-icon ${c.color}">${c.emoji}</div><div class="bubble"><div class="dots"><span></span><span></span><span></span></div></div>`;
+  w.appendChild(d); w.scrollTop = w.scrollHeight;
+}
+
+async function send(txt) {
+  if (busy || !txt.trim()) return;
+  busy = true;
+  document.getElementById('inp').value = '';
+  addUser(txt);
+  hist.push({ role: 'user', content: txt });
+  showTyping();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: C[mode].system,
+        messages: hist
+      })
+    });
+    const data = await res.json();
+    document.getElementById('typing')?.remove();
+    const reply = data.content?.[0]?.text || "Sorry, something went wrong. Please try again. 🙏";
+    hist.push({ role: 'assistant', content: reply });
+    addBot(reply);
+  } catch {
+    document.getElementById('typing')?.remove();
+    addBot("Connection issue. Please try again in a moment. 🙏");
+  }
+  busy = false;
+}
+
+function doSend() { send(document.getElementById('inp').value.trim()); }
+function onKey(e) { if (e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); doSend(); } }
+
+switchMode('shop');
+</script>
+</body>
+</html>
